@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>فرم ثبت‌نام دکان‌ها | کجاست؟</title>
+
+<style>
+body{font-family:sans-serif;background:#f4f6f8;padding:15px}
+h1{text-align:center;color:#0a3cff}
+form{background:#fff;padding:15px;border-radius:10px;max-width:500px;margin:auto}
+label{font-weight:bold;margin-top:10px;display:block}
+input,select,textarea{width:100%;padding:10px;margin-top:5px;border-radius:6px;border:1px solid #ccc}
+.media-row{display:flex;gap:10px}
+.media-col{flex:1}
+button{width:100%;padding:12px;background:#0a3cff;color:#fff;border:none;border-radius:8px;margin-top:15px}
+
+.loader{text-align:center;display:none}
+.spinner{border:4px solid #eee;border-top:4px solid #0a3cff;border-radius:50%;width:30px;height:30px;animation:spin 1s linear infinite;margin:auto}
+@keyframes spin{100%{transform:rotate(360deg)}}
+
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center}
+.modal-box{background:#fff;padding:20px;border-radius:12px;text-align:center}
+.modal button{background:#0a3cff;color:#fff;padding:10px 25px;border:none;border-radius:8px}
+</style>
+</head>
+
+<body>
+
+<h1>فرم ثبت‌نام دکان‌ها در «کجاست؟»</h1>
+
+<form id="shopForm">
+
+<label>نام دکان</label>
+<input name="shop" required>
+
+<label>صاحب دکان</label>
+<input name="owner" required>
+
+<label>تماس</label>
+<input type="tel" name="phone" required>
+
+<label>واتساپ</label>
+<input type="tel" name="whatsapp" required>
+
+<label>آدرس دکان</label>
+<input name="address" required>
+
+<label>نوع دکان</label>
+<select name="type" required>
+<option value="">انتخاب کنید</option>
+<option>دفتر / شرکت</option>
+<option>دواخانه / دکتر/شفاخانه</option>
+<option>پوشاک</option>
+<option>خدمات</option>
+<option>آموزشگاه</option>
+<option>رستورانت</option>
+<option>سایر</option>
+</select>
+
+<label>لوکیشن گوگل مپ</label>
+<button type="button" onclick="getLoc()">📍 گرفتن لوکیشن</button>
+<input id="map" name="map" placeholder="لینک مپ اینجا می‌آید" required>
+
+<label>تصویر و ویدیو</label>
+<div class="media-row">
+
+<div class="media-col">
+<label>تصویر</label>
+<input type="file" id="image" accept="image/*">
+</div>
+
+<div class="media-col">
+<label>ویدیو (حداکثر ۱ دقیقه)</label>
+<input type="file" id="video" accept="video/*">
+</div>
+
+</div>
+
+<label>معلومات دکان (ساعت کاری – خدمات – توضیحات دیگر)</label>
+<textarea name="info"></textarea>
+
+<button>ثبت دکان</button>
+
+<div class="loader">
+<div class="spinner"></div>
+در حال ارسال...
+</div>
+
+</form>
+
+<div class="modal" id="ok">
+<div class="modal-box">
+✅ معلومات به تلگرام ارسال شد
+<br><br>
+<button onclick="location.reload()">باشه</button>
+</div>
+</div>
+
+<script>
+const BOT="8582111844:AAGhYN-WtMqxSTglerI750RV31qbP6M7Buo";
+const CHAT="-1003606972983";
+
+function getLoc(){
+navigator.geolocation.getCurrentPosition(p=>{
+const lat=p.coords.latitude;
+const lon=p.coords.longitude;
+const link=`https://maps.google.com/?q=${lat},${lon}`;
+map.value=link;
+window.open(link,"_blank");
+},()=>{
+window.open("https://maps.google.com","_blank");
+alert("نقطه را انتخاب کن → Share → Copy link → برگرد paste کن");
+});
+}
+
+shopForm.onsubmit=async e=>{
+e.preventDefault();
+
+if(video.files[0] && video.files[0].size > 60*1024*1024){
+alert("ویدیو باید کمتر از یک دقیقه باشد");
+return;
+}
+
+document.querySelector(".loader").style.display="block";
+
+const f=e.target;
+
+const txt=`
+<b>کجاست؟ | ثبت دکان</b>
+
+🏪 <b>نام دکان:</b> ${f.shop.value}
+👤 <b>صاحب دکان:</b> ${f.owner.value}
+☎️ <b>تماس:</b> ${f.phone.value}
+📱 <b>واتساپ:</b> https://wa.me/${f.whatsapp.value}
+📍 <b>آدرس:</b> ${f.address.value}
+🏷️ <b>نوع دکان:</b> ${f.type.value}
+🗺️ <b>گوگل مپ:</b> ${f.map.value}
+
+ℹ️ <b>معلومات:</b>
+${f.info.value}
+`;
+
+try{
+await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+chat_id:CHAT,
+text:txt,
+parse_mode:"HTML",
+disable_web_page_preview:true
+})
+});
+
+if(image.files[0]){
+let fd=new FormData();
+fd.append("chat_id",CHAT);
+fd.append("photo",image.files[0]);
+await fetch(`https://api.telegram.org/bot${BOT}/sendPhoto`,{method:"POST",body:fd});
+}
+
+if(video.files[0]){
+let fd=new FormData();
+fd.append("chat_id",CHAT);
+fd.append("video",video.files[0]);
+await fetch(`https://api.telegram.org/bot${BOT}/sendVideo`,{method:"POST",body:fd});
+}
+
+ok.style.display="flex";
+
+}catch{
+alert("تلگرام وصل نشد");
+}
+};
+</script>
+
+</body>
+  </html>
